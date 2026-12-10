@@ -51,14 +51,7 @@ export function Faq() {
                   aria-expanded={isOpen}
                   onClick={() => toggle(i)}
                   className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-[19px] text-left sm:px-[27px]"
-                  {...(i === 1
-                    ? guide({
-                        label: "Curious? Open it. I won't.",
-                        at: [0.955, 0.66],
-                        hover: "Go on, that click is yours.",
-                        done: "There you go ✓",
-                      })
-                    : {})}
+                  {...(i === 1 ? guide("faq") : {})}
                 >
                   <span className="text-[17px] font-bold leading-[1.45] text-ink sm:text-[19px]">{f.q}</span>
                   <span

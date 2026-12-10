@@ -2,7 +2,7 @@ import { animate, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Reveal } from "../components/Reveal";
 import { SectionHeading } from "../components/SectionHeading";
-import { guide, guideStop } from "../guide/guide";
+import { guide, part } from "../guide/guide";
 
 /** [row, col] of the students who missed a step, from the Figma seat map. */
 const MISSED: Record<string, string> = {
@@ -77,7 +77,7 @@ function Seats() {
     <div
       ref={ref}
       className="grid max-w-[488px] grid-cols-10 gap-2 sm:gap-3"
-      {...guide({ label: "Missed a step", mode: "tour" })}
+      {...guide("problem-seats")}
     >
       {Array.from({ length: 40 }, (_, n) => {
         const key = `${Math.floor(n / 10)}-${n % 10}`;
@@ -97,7 +97,7 @@ function Seats() {
               scale: { delay: n * 0.012, duration: 0.3 },
               backgroundColor: { delay: missed ? 0.9 + Object.keys(MISSED).indexOf(key) * 0.25 : 0, duration: 0.4 },
             }}
-            {...(missed ? guideStop(missed, { at: [0.7, 0.75], ring: 7 }) : {})}
+            {...(missed ? part(`seat-${Object.keys(MISSED).indexOf(key)}`) : {})}
           />
         );
       })}
@@ -136,7 +136,7 @@ function Stat({ value, prefix = "", suffix, text, to, delay = 0, orbit }: StatPr
       <p
         ref={ref}
         className="self-start whitespace-nowrap text-[48px] font-bold leading-[1.15] text-highlight"
-        {...(orbit ? guide({ label: `${value}% needed help in one lab`, mode: "orbit" }) : {})}
+        {...(orbit ? guide("problem-stat") : {})}
       >
         {prefix}
         {n}

@@ -1,6 +1,5 @@
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import cursor from "../assets/guide-cursor-shadow-sm.svg";
 import liveDot from "../assets/live-dot.svg";
 import iconPause from "../assets/icon-pause.svg";
 import iconStop from "../assets/icon-stop.svg";
@@ -10,7 +9,7 @@ import { LogoMark } from "../components/Logo";
 import { Reveal } from "../components/Reveal";
 import { ScaleBox } from "../components/ScaleBox";
 import { SectionHeading } from "../components/SectionHeading";
-import { guide } from "../guide/guide";
+import { guide, part } from "../guide/guide";
 
 type CardProps = {
   title: string;
@@ -101,7 +100,7 @@ function AskVisual() {
   return (
     <div
       className="absolute inset-0 overflow-hidden rounded-[20px] bg-gradient-to-b from-[#f5efff] to-[#e4d5ff]"
-      {...guide({ label: "How do I save a new file?", mode: "type", at: [0.9, 0.12] })}
+      {...guide("features-ask")}
     >
       <div className="absolute left-[102px] top-10">
         <ChatOverlay scale={0.9} />
@@ -113,76 +112,22 @@ function AskVisual() {
   );
 }
 
-const TOOL_STEPS = [
-  { idx: 1, label: "Click the pen icon (1/4)" },
-  { idx: 2, label: "Click the shapes icon (2/4)" },
-  { idx: 3, label: "Click the circle icon (3/4)" },
-  { idx: 4, label: "Click the text icon (4/4)" },
-];
 const TOOL_X = [30, 92, 154, 216, 278];
 
-function useLoopStep(length: number, ms: number, active: boolean, start = 0) {
-  const [i, setI] = useState(start);
-  useEffect(() => {
-    if (!active) return;
-    const id = window.setInterval(() => setI((v) => (v + 1) % length), ms);
-    return () => window.clearInterval(id);
-  }, [active, length, ms]);
-  return i;
-}
-
+/** A toolbar for the page guide to walk through, step by step. No cursor of its own. */
 function GuideCursorVisual() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { margin: "0px 0px -10% 0px" });
-  const reduce = useReducedMotion();
-  const step = useLoopStep(TOOL_STEPS.length, 2200, inView && !reduce, 1);
-  const { idx, label } = TOOL_STEPS[step];
-  const dx = (idx - 2) * 62;
-  const flip = idx >= 3;
-  const spring = { type: "spring", stiffness: 120, damping: 18 } as const;
-
   return (
-    <div ref={ref} className="absolute inset-0 overflow-hidden rounded-[20px] bg-gradient-to-b from-[#eaf0fc] to-[#c4dcff]">
+    <div className="absolute inset-0 overflow-hidden rounded-[20px] bg-gradient-to-b from-[#eaf0fc] to-[#c4dcff]" {...guide("features-guide")}>
       <div className="absolute left-[112px] top-[120px] h-[76px] w-[340px] rounded-[20px] bg-dark shadow-[0_16px_32px_0_#1f3b7340]">
         {TOOL_X.map((l, i) => (
-          <motion.div
+          <div
             key={l}
-            className={`absolute top-6 size-7 ${i === 3 ? "rounded-[14px]" : "rounded-md"}`}
+            className={`absolute top-6 size-7 ${i === 3 ? "rounded-[14px]" : "rounded-md"} ${i === 2 ? "bg-white" : "bg-ink-subtle"}`}
             style={{ left: l }}
-            animate={{ backgroundColor: i === idx ? "#ffffff" : "#9499a3" }}
-            transition={{ duration: 0.3, delay: i === idx ? 0.9 : 0 }}
+            {...(i > 0 ? part(`tool-${i}`) : {})}
           />
         ))}
-        <motion.div
-          className="absolute left-[144px] top-3.5 size-12 rounded-xl border-[3px] border-blue"
-          animate={{ x: dx }}
-          transition={spring}
-        />
       </div>
-      <motion.div className="absolute left-[274px] top-[168px] size-[61.6px]" animate={{ x: dx }} transition={{ ...spring, delay: 0.05 }}>
-        <div className="absolute inset-[0_0_-5.68%_0]">
-          <img alt="" className="block size-full max-w-none" src={cursor} />
-        </div>
-      </motion.div>
-      <motion.div
-        className="absolute top-[214px]"
-        animate={{ x: flip ? dx - 255 : dx }}
-        style={{ left: 318 }}
-        transition={spring}
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={label}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.18 }}
-            className="rounded-full bg-blue px-4 py-2.5 shadow-[0_10px_24px_0_#1f3b7329]"
-          >
-            <p className="whitespace-nowrap text-[14px] font-bold leading-[1.45] text-white">{label}</p>
-          </motion.div>
-        </AnimatePresence>
-      </motion.div>
     </div>
   );
 }
@@ -325,14 +270,7 @@ function ExamLockVisual() {
           className={`absolute left-[226px] top-3.5 h-7 w-[52px] cursor-pointer overflow-hidden rounded-[14px] transition-colors ${
             on ? "bg-blue" : "bg-line-strong"
           }`}
-          {...guide({
-            label: "Exam Lock: I go quiet here.",
-            ring: true,
-            radius: 14,
-            at: [0.7, 0.8],
-            hover: "Lecturers flip this. Not me.",
-            done: "You flipped it. I never would ✓",
-          })}
+          {...guide("features-exam")}
         >
           <motion.span
             className="absolute left-[3px] top-[3px] block size-[22px] rounded-[11px] bg-surface"

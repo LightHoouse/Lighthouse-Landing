@@ -1,5 +1,6 @@
 import { useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { part } from "../guide/guide";
 
 const ANSWER = "Buka menu File, lalu pilih Save As untuk menyimpan dengan nama baru.";
 
@@ -36,7 +37,7 @@ export function ChatOverlay({ scale = 1, stream = true, delay = 0 }: { scale?: n
   return (
     <div ref={ref} className="relative h-[254.86px] w-[400px] origin-top-left" style={{ transform: scale === 1 ? undefined : `scale(${scale})` }}>
       <div className="absolute inset-0 rounded-2xl drop-shadow-[0_24px_25px_#06255f47]">
-        <div className="absolute left-[9.14px] top-[9.14px] flex h-[34.29px] items-center rounded-[18.29px] rounded-tl-none border-[1.14px] border-purple bg-purple px-[12.57px] py-[4.57px] shadow-[0_3.43px_9.14px_0_#1b22301a]">
+        <div {...part("ask-pill")} className="absolute left-[9.14px] top-[9.14px] flex h-[34.29px] items-center rounded-[18.29px] rounded-tl-none border-[1.14px] border-purple bg-purple px-[12.57px] py-[4.57px] shadow-[0_3.43px_9.14px_0_#1b22301a]">
           <p className="whitespace-nowrap text-[13.71px] leading-[1.5] text-white opacity-90">Tanya sesuatu...</p>
         </div>
         <div className="absolute left-[9.14px] top-[53.71px] flex w-[381.71px] flex-col items-start overflow-hidden rounded-[17.14px] border-[1.14px] border-line bg-surface shadow-[0_3.43px_9.14px_0_#1b22301a]">
@@ -58,7 +59,8 @@ export function ChatOverlay({ scale = 1, stream = true, delay = 0 }: { scale?: n
                 </span>
               </p>
               <p
-                className="whitespace-nowrap text-[13.71px] leading-[1.5] text-purple-text transition-opacity duration-500"
+                {...part("chat-hint")}
+                className="self-start whitespace-nowrap text-[13.71px] leading-[1.5] text-purple-text transition-opacity duration-500"
                 style={{ opacity: done ? 1 : 0 }}
               >
                 Klik target yang ditunjuk kursor biru

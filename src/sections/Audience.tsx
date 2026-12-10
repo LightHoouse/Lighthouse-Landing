@@ -63,7 +63,7 @@ function AudienceCard({ icon, who, title, body, pills, featured, border = 3 }: C
     return (
       <article
         className="flex flex-col rounded-[28px] bg-gradient-to-b from-[#1d5fe0] to-[#69adff] p-8 shadow-[0_28px_56px_0_#1f3b734d] transition-transform duration-300 hover:-translate-y-1.5 lg:h-[440px]"
-        {...guide({ label: "Assistants record once. I repeat it for everyone.", at: [0.82, 0.24] })}
+        {...guide("audience")}
       >
         <div className="grid size-16 place-items-center rounded-full bg-surface">
           <img alt="" className="block size-[30px] max-w-none" src={icon} />

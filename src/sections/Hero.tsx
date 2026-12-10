@@ -1,9 +1,8 @@
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
-import guideCursor from "../assets/guide-cursor.svg";
 import { Button } from "../components/Button";
 import { ScaleBox } from "../components/ScaleBox";
-import { guide } from "../guide/guide";
+import { guide, part } from "../guide/guide";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -37,7 +36,7 @@ export function Hero() {
         className="max-w-[1100px] text-center text-[44px] font-bold leading-[1.15] text-ink sm:text-[58px] lg:text-[72px]"
       >
         Your{" "}
-        <span className="text-blue" {...guide({ label: "Hi! I'm your guide. I point, you click.", mode: "trace" })}>
+        <span className="text-blue" {...guide("hero-title")}>
           personal guide
         </span>{" "}
         in
@@ -55,13 +54,7 @@ export function Hero() {
       <motion.div {...fadeUp(0.25)} className="flex flex-wrap items-start justify-center gap-4">
         <Button
           href="#download"
-          {...guide({
-            label: "Start here: Download for Windows",
-            ring: true,
-            radius: 30,
-            at: [0.78, 0.72],
-            hover: "Yes, that one. The click is yours.",
-          })}
+          {...guide("hero-download")}
         >
           Download for Windows
         </Button>
@@ -74,6 +67,7 @@ export function Hero() {
         ref={visual}
         {...fadeUp(0.35)}
         className="w-full max-w-[1200px] [perspective:1600px]"
+        {...guide("hero-mock")}
       >
         <ScaleBox width={1200} height={600}>
           <motion.div className="absolute inset-0" style={{ rotateX: tilt, transformOrigin: "50% 100%" }}>
@@ -82,6 +76,7 @@ export function Hero() {
 
           <motion.div
             style={{ y: leftCardY }}
+            {...part("ask-card")}
             className="absolute left-0 top-[150px] flex w-[250px] flex-col items-start gap-1.5 rounded-2xl border border-line bg-surface p-5 font-bold leading-[1.5] shadow-[0_14px_36px_0_#1f3b7329]"
           >
             <p className="text-[13px] text-purple-text">ALT + L</p>
@@ -89,7 +84,7 @@ export function Hero() {
           </motion.div>
           <motion.div
             style={{ y: rightCardY }}
-            {...guide({ label: "That's me, in your lab apps.", at: [0.9, 0.86] })}
+            {...part("next-card")}
             className="absolute left-[950px] top-[230px] flex w-[250px] flex-col items-start gap-1.5 rounded-2xl border border-line bg-surface p-5 font-bold leading-[1.5] shadow-[0_14px_36px_0_#1f3b7329]"
           >
             <p className="text-[13px] text-blue-text">YOUR NEXT STEP</p>
@@ -103,11 +98,11 @@ export function Hero() {
 
 const TOOLBAR_X = [374, 430, 486, 542, 598];
 
-/** "Editor mock (illustrative)" — a design tool with the guide pointing at the shapes icon. */
+/**
+ * "Editor mock (illustrative)" — a design tool. The page guide itself flies in and points at the
+ * shapes icon here, so the mock has no cursor of its own.
+ */
 function EditorMock() {
-  const reduce = useReducedMotion();
-  const target = TOOLBAR_X[2];
-
   return (
     <div className="absolute left-[100px] top-[10px] h-[580px] w-[1000px] overflow-hidden rounded-[20px] bg-surface shadow-[0_30px_70px_0_#1f3b732e]">
       <div className="absolute left-5 top-5 size-3 rounded-md bg-red" />
@@ -151,31 +146,10 @@ function EditorMock() {
           key={l}
           className={`absolute top-[518px] size-6 ${i === 2 ? "bg-white" : "bg-ink-subtle"} ${i === 3 ? "rounded-xl" : "rounded-[5px]"}`}
           style={{ left: l }}
+          {...(i === 2 ? part("tool-shapes") : {})}
         />
       ))}
 
-      {/* Highlight around the target + guide cursor + bubble */}
-      <motion.div
-        className="absolute top-[508px] h-11 w-12 rounded-[10px] border-[3px] border-blue"
-        style={{ left: target - 12 }}
-        animate={reduce ? undefined : { boxShadow: ["0 0 0 0 #3380ff55", "0 0 0 10px #3380ff00"] }}
-        transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
-      />
-      <motion.img
-        src={guideCursor}
-        alt=""
-        className="absolute top-[508px] size-[66.983px] max-w-none"
-        style={{ left: 508 }}
-        animate={reduce ? undefined : { x: [0, 3, -1, 0], y: [0, -4, 2, 0] }}
-        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute left-[560px] top-[462px] flex items-start whitespace-nowrap rounded-[15.7px] rounded-bl-[2.6px] bg-[#4a80ef] px-[18.3px] py-[11.8px] text-[17px] font-medium text-white shadow-[0_7.85px_20.9px_0_#00000059]"
-        animate={reduce ? undefined : { y: [0, -3, 0] }}
-        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-      >
-        Click the shapes icon.. (2/4)
-      </motion.div>
     </div>
   );
 }

@@ -1,56 +1,44 @@
 /**
- * Declarative waypoints for the page-wide guide cursor.
+ * Declarative hooks for the page-wide guide cursor.
  *
- * Any element can become a waypoint by spreading `guide({...})` onto it. As the visitor
- * scrolls, the <GuideLayer/> picks the waypoint nearest the middle of the viewport and the
- * blue cursor travels to it. It points, it explains, it never clicks.
+ * - `guide(id)` marks a section element as a waypoint. Its choreography lives in `scripts.ts`.
+ * - `part(name)` marks something inside a waypoint that a script step can fly to.
+ *
+ * As the visitor scrolls, <GuideLayer/> picks the waypoint nearest the reading line and plays its
+ * script: fly along a curve, land, type a line, maybe do a little gesture, move on. It points and
+ * explains. It never clicks.
  */
-export type GuideMode =
-  /** Rest the tip on a spot inside the element and breathe. */
-  | "point"
-  /** Sweep back and forth underneath the element, like reading along a line. */
-  | "trace"
-  /** Circle the element to draw attention to a number or object. */
-  | "orbit"
-  /** Hop between children marked with `guideStop()`, one label per stop. */
-  | "tour"
-  /** Type a question into a purple Ask pill, as a student would after Alt+L. */
-  | "type"
-  /** Park at the element's top-left exactly (used to take over a static cursor in the design). */
-  | "dock";
+export const guide = (id: string) => ({ "data-guide": id });
 
-export type GuideOptions = {
-  label: string;
-  mode?: GuideMode;
-  /** Where the tip rests, as fractions of the element box. Default 0.62, 0.68. */
+export const part = (name: string) => ({ "data-guide-part": name });
+
+export type Step = {
+  /** `part()` name inside the waypoint to fly to. Omit for the waypoint element itself. */
+  to?: string;
+  /** Where the tip lands, as fractions of the target box. Default 0.62, 0.68. */
   at?: [number, number];
-  /** Draw a blue highlight ring around the target (like the product's target outline). */
-  ring?: boolean;
-  /** Corner radius for the ring, px. */
-  radius?: number;
-  /** Label while the visitor hovers the target. */
-  hover?: string;
-  /** Label after the visitor clicks the target themselves. */
-  done?: string;
+  /** Line to type once landed. */
+  say?: string;
+  /** Draw the blue target outline around the target with this corner radius. */
+  ring?: number;
+  /** Extra pause after the line finishes typing (ms). */
+  hold?: number;
+  /** A small flourish on landing. */
+  gesture?: "loop" | "nudge";
+  /** Which way the flight path bows. Default alternates. */
+  arc?: "up" | "down";
+  /** Put the label above the cursor instead of below. */
+  above?: boolean;
+  /** Label style. "light" matches the design's white "Your next step" pill. */
+  tone?: "blue" | "light";
 };
 
-export function guide(o: GuideOptions): Record<string, string> {
-  const attrs: Record<string, string> = {
-    "data-guide": "",
-    "data-guide-label": o.label,
-    "data-guide-mode": o.mode ?? "point",
-  };
-  if (o.at) attrs["data-guide-at"] = o.at.join(",");
-  if (o.ring) attrs["data-guide-ring"] = String(o.radius ?? 12);
-  if (o.hover) attrs["data-guide-hover"] = o.hover;
-  if (o.done) attrs["data-guide-done"] = o.done;
-  return attrs;
-}
-
-/** A stop inside a `tour` waypoint. */
-export function guideStop(label: string, opts: { at?: [number, number]; ring?: number } = {}): Record<string, string> {
-  const attrs: Record<string, string> = { "data-guide-stop": "", "data-guide-label": label };
-  if (opts.at) attrs["data-guide-at"] = opts.at.join(",");
-  if (opts.ring !== undefined) attrs["data-guide-ring"] = String(opts.ring);
-  return attrs;
-}
+export type Script = {
+  steps: Step[];
+  /** Replay the steps while the waypoint stays active. */
+  loop?: boolean;
+  /** Line while the visitor hovers the waypoint. */
+  hover?: string;
+  /** Line after the visitor clicks the waypoint themselves. */
+  done?: string;
+};

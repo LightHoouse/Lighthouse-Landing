@@ -135,7 +135,7 @@ function FooterColumn({
               {...(l.external ? { target: "_blank", rel: "noreferrer" } : {})}
               className="text-[17px] font-semibold leading-[1.45] text-ink transition-colors hover:text-blue"
               {...(l.label === guideFor
-                ? guide({ label: "That's the tour. Want the code? Here.", at: [0.92, 0.75], hover: "Your click, as always." })
+                ? guide("footer")
                 : {})}
             >
               {l.label}

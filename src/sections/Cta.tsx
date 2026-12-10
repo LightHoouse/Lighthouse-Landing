@@ -58,7 +58,7 @@ export function Cta() {
           {/* Slot for "Floating guide cursor". The page guide docks here and becomes it. */}
           <div
             className="relative h-[60px] w-[195px] self-center lg:absolute lg:left-[74.26%] lg:top-[258px] lg:h-[112px] lg:self-auto"
-            {...guide({ label: "Your next step", mode: "dock" })}
+            {...guide("cta")}
           >
             {!enabled && <StaticFloatingCursor reduce={!!reduce} />}
           </div>

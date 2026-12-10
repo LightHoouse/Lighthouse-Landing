@@ -1,19 +1,18 @@
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import userQuestion from "../assets/icon-user-question.svg";
-import cursor from "../assets/guide-cursor-44.svg";
 import { Reveal } from "../components/Reveal";
 import { SectionHeading } from "../components/SectionHeading";
-import { guide, guideStop } from "../guide/guide";
+import { guide, part } from "../guide/guide";
 
-type Step = { title: string; body: string; visual: ReactNode; stop: string };
+type Step = { title: string; body: string; visual: ReactNode };
 
 export function HowItWorks() {
   const steps: Step[] = [
-    { title: "1. Get stuck", body: "You lose track during a practicum task.", visual: <StuckVisual />, stop: "Stuck? That's fine." },
-    { title: "2. Press Alt+L", body: "A question bubble opens beside your mouse.", visual: <KeysVisual />, stop: "Press Alt+L and ask" },
-    { title: "3. Follow the cursor", body: "It moves to the right control and labels it.", visual: <FollowVisual />, stop: "Follow me to the control" },
-    { title: "4. Click it yourself", body: "Lighthouse checks the change where it can, then guides on.", visual: <DoneVisual />, stop: "Then you click. Always you." },
+    { title: "1. Get stuck", body: "You lose track during a practicum task.", visual: <StuckVisual /> },
+    { title: "2. Press Alt+L", body: "A question bubble opens beside your mouse.", visual: <KeysVisual /> },
+    { title: "3. Follow the cursor", body: "It moves to the right control and labels it.", visual: <FollowVisual /> },
+    { title: "4. Click it yourself", body: "Lighthouse checks the change where it can, then guides on.", visual: <DoneVisual /> },
   ];
 
   return (
@@ -28,7 +27,7 @@ export function HowItWorks() {
         subtitle="Your assistant records the task once. After that, it takes four moves."
       />
 
-      <div className="grid w-full max-w-[1200px] gap-5 sm:grid-cols-2 lg:grid-cols-4" {...guide({ label: "Four moves", mode: "tour" })}>
+      <div className="grid w-full max-w-[1200px] gap-5 sm:grid-cols-2 lg:grid-cols-4" {...guide("how-steps")}>
         {steps.map((s, i) => (
           <Reveal
             key={s.title}
@@ -37,7 +36,7 @@ export function HowItWorks() {
           >
             <div
               className="flex h-[120px] items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-b from-[#eaf0fc] to-[#cfe2ff]"
-              {...guideStop(s.stop, { at: [0.88, 0.82], ring: 12 })}
+              {...(i < 2 ? part(`step-${i}`) : {})}
             >
               {s.visual}
             </div>
@@ -90,22 +89,11 @@ function KeysVisual() {
 }
 
 function FollowVisual() {
-  const reduce = useReducedMotion();
+  // The page guide flies in and points at this button itself.
   return (
-    <>
-      <div className="flex items-start rounded-[10px] border-[3px] border-blue bg-surface px-[22px] py-2.5">
-        <p className="whitespace-nowrap text-[18px] font-bold leading-[1.5] text-ink">File</p>
-      </div>
-      <motion.div
-        className="relative size-11 shrink-0"
-        animate={reduce ? undefined : { x: [30, 0, 0, 30], y: [20, 0, 0, 20], opacity: [0, 1, 1, 0] }}
-        transition={{ duration: 2.8, times: [0, 0.3, 0.85, 1], repeat: Infinity, ease: "easeInOut" }}
-      >
-        <div className="absolute inset-[0_0_-5.68%_0]">
-          <img alt="" className="block size-full max-w-none" src={cursor} />
-        </div>
-      </motion.div>
-    </>
+    <div className="flex items-start rounded-[10px] border-[3px] border-blue bg-surface px-[22px] py-2.5" {...part("file-button")}>
+      <p className="whitespace-nowrap text-[18px] font-bold leading-[1.5] text-ink">File</p>
+    </div>
   );
 }
 
@@ -113,6 +101,7 @@ function DoneVisual() {
   const reduce = useReducedMotion();
   return (
     <motion.div
+      {...part("done-button")}
       className="flex items-start rounded-[10px] border-[3px] border-blue bg-blue px-[22px] py-2.5"
       animate={reduce ? undefined : { scale: [1, 0.94, 1.04, 1], boxShadow: ["0 0 0 0 #3380ff00", "0 0 0 0 #3380ff66", "0 0 0 12px #3380ff00", "0 0 0 0 #3380ff00"] }}
       transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 1.9 }}
