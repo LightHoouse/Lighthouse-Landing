@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion, useSpring, useTransform, useVelocity } from "motion/react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform, useVelocity } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import cursorSvg from "../assets/guide-cursor-44.svg";
 import type { GuideMode } from "./guide";
@@ -14,7 +14,7 @@ type Ui = {
   visible: boolean;
   label: string;
   mode: GuideMode | "idle";
-  tone: "blue" | "ask" | "done";
+  tone: "blue" | "ask" | "done" | "light";
   step: [number, number] | null;
   arrived: boolean;
   flipX: boolean;
@@ -66,6 +66,9 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
   // Lean into the direction of travel, like a hand moving a mouse.
   const vx = useVelocity(x);
   const rotate = useTransform(vx, [-1600, 0, 1600], reduce ? [0, 0, 0] : [-16, 0, 16]);
+
+  // Horizontal offset of the label from the tip, clamped every frame so it never leaves the screen.
+  const pillX = useMotionValue(PILL_GAP.x);
 
   const [ui, setUi] = useState<Ui>(INITIAL_UI);
   const [typed, setTyped] = useState("");
@@ -131,7 +134,9 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const anchor = vh * 0.48;
+      // Anything tucked under the sticky nav is out of reach, so don't point at it.
+      const topInset = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+      const anchor = topInset + (vh - topInset) * 0.45;
       const t = now - started;
 
       // 1. Pick the waypoint nearest the reading line, with a little hysteresis so it doesn't flicker.
@@ -140,7 +145,7 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
       let activeScore = Infinity;
       for (const el of waypoints) {
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.bottom < 70 || r.top > vh - 50) continue;
+        if (r.width === 0 || r.top + r.height * 0.6 < topInset + 8 || r.top > vh - 50) continue;
         const edge = anchor >= r.top && anchor <= r.bottom ? 0 : Math.min(Math.abs(r.top - anchor), Math.abs(r.bottom - anchor));
         const score = edge + Math.abs(r.top + r.height / 2 - anchor) * 0.15;
         if (el === active) activeScore = score;
@@ -191,10 +196,11 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
         const p = (since % (period * 2)) / period;
         const k = easeInOut(p <= 1 ? p : 2 - p);
         tx = r.left + r.width * (0.04 + 0.92 * k);
-        ty = r.bottom + 4 + Math.sin(k * Math.PI) * 6;
+        // Ride along the top of the line so the label sits above the text instead of covering it.
+        ty = r.top + r.height * 0.12 - Math.sin(k * Math.PI) * 6;
       } else if (mode === "orbit") {
         const a = since / 900;
-        const rad = Math.max(r.width, r.height) / 2 + 18;
+        const rad = Math.max(r.width, r.height) / 2 + 26;
         tx = r.left + r.width / 2 + Math.cos(a) * rad;
         ty = r.top + r.height / 2 + Math.sin(a) * rad * 0.62;
       } else if (mode === "dock") {
@@ -208,7 +214,7 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
       }
 
       tx = Math.min(Math.max(tx, 10), vw - 10);
-      ty = Math.min(Math.max(ty, 10), vh - 10);
+      ty = Math.min(Math.max(ty, topInset + 6), vh - 10);
       x.set(tx);
       y.set(ty);
 
@@ -228,7 +234,7 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
       // 4. Reactions: the visitor hovers or clicks the thing being pointed at.
       const { hover, clicked, clickedAt } = pointer.current;
       const interactive = isInteractive(el);
-      let tone: Ui["tone"] = mode === "type" ? "ask" : "blue";
+      let tone: Ui["tone"] = mode === "type" ? "ask" : mode === "dock" ? "light" : "blue";
       if (clicked === el && now - clickedAt < 2600) {
         label = el.dataset.guideDone ?? (interactive ? DEFAULT_DONE : label);
         tone = "done";
@@ -253,8 +259,11 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
       const pill = pillRef.current;
       const pw = pill?.offsetWidth ?? 200;
       const ph = pill?.offsetHeight ?? 40;
-      const flipX = tx + PILL_GAP.x + pw > vw - 12;
-      const flipY = ty + PILL_GAP.y + ph > vh - 12;
+      const margin = 12;
+      const flipX = tx + PILL_GAP.x + pw > vw - margin;
+      const pillLeft = flipX ? Math.max(margin, Math.min(tx - pw - 10, vw - margin - pw)) : tx + PILL_GAP.x;
+      pillX.set(pillLeft - tx);
+      const flipY = mode === "trace" || ty + PILL_GAP.y + ph > vh - 12;
 
       const arrived = Math.hypot(x.get() - tx, y.get() - ty) < 14;
       const index = waypoints.indexOf(el);
@@ -274,7 +283,7 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [enabled, reduce, x, y, rx, ry, rw, rh]);
+  }, [enabled, reduce, x, y, rx, ry, rw, rh, pillX]);
 
   const showPill = ui.visible && ui.mode !== "idle" && !!ui.label;
   const pillText = ui.tone === "ask" ? typed : ui.label;
@@ -327,10 +336,9 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4, scale: 0.96 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute"
+                className="absolute left-0"
                 style={{
-                  left: ui.flipX ? undefined : PILL_GAP.x,
-                  right: ui.flipX ? 14 : undefined,
+                  x: pillX,
                   top: ui.flipY ? undefined : PILL_GAP.y,
                   bottom: ui.flipY ? 18 : undefined,
                 }}
@@ -363,7 +371,7 @@ function GuidePill({
     const corner = flipY ? (flipX ? "rounded-br-none" : "rounded-bl-none") : flipX ? "rounded-tr-none" : "rounded-tl-none";
     return (
       <div
-        className={`flex min-h-[34px] max-w-[min(300px,70vw)] items-center whitespace-nowrap rounded-[18px] ${corner} border border-purple bg-purple px-3.5 py-1.5 text-[14px] text-white shadow-[0_3px_9px_0_#1b22301a]`}
+        className={`flex min-h-[34px] max-w-[min(300px,calc(100vw-24px))] items-center whitespace-nowrap rounded-[18px] ${corner} border border-purple bg-purple px-3.5 py-1.5 text-[14px] text-white shadow-[0_3px_9px_0_#1b22301a]`}
       >
         <span className="opacity-90">{text || " "}</span>
         <span className="ml-0.5 inline-block h-4 w-[2px] animate-pulse bg-white/90" />
@@ -372,8 +380,8 @@ function GuidePill({
   }
   return (
     <div
-      className={`flex max-w-[min(340px,72vw)] items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-bold leading-[1.45] text-white shadow-[0_10px_24px_0_#1f3b7340] ${
-        tone === "done" ? "bg-dark" : "bg-blue"
+      className={`flex max-w-[min(340px,calc(100vw-24px))] items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-bold leading-[1.45] shadow-[0_10px_24px_0_#1f3b7340] ${
+        tone === "done" ? "bg-dark text-white" : tone === "light" ? "bg-surface px-[18px] py-3 text-[15px] text-blue-text" : "bg-blue text-white"
       }`}
     >
       <span className="truncate">{text}</span>

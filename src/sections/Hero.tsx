@@ -89,6 +89,7 @@ export function Hero() {
           </motion.div>
           <motion.div
             style={{ y: rightCardY }}
+            {...guide({ label: "That's me, in your lab apps.", at: [0.9, 0.86] })}
             className="absolute left-[950px] top-[230px] flex w-[250px] flex-col items-start gap-1.5 rounded-2xl border border-line bg-surface p-5 font-bold leading-[1.5] shadow-[0_14px_36px_0_#1f3b7329]"
           >
             <p className="text-[13px] text-blue-text">YOUR NEXT STEP</p>

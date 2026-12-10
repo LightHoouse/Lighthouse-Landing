@@ -33,7 +33,7 @@ export function Nav() {
 
   return (
     <header
-      className={`sticky top-0 z-50 bg-surface/90 backdrop-blur-md transition-shadow duration-300 ${
+      className={`sticky top-0 z-50 bg-surface transition-shadow duration-300 ${
         scrolled ? "shadow-[0_6px_24px_0_#1f3b7314]" : ""
       }`}
     >
