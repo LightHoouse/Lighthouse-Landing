@@ -1,13 +1,18 @@
+import { GuideProvider, useGuide } from "./guide/GuideContext";
 import { GuideLayer } from "./guide/GuideLayer";
+import { Audience } from "./sections/Audience";
+import { Cta } from "./sections/Cta";
+import { Faq } from "./sections/Faq";
+import { Features } from "./sections/Features";
+import { Footer } from "./sections/Footer";
 import { Hero } from "./sections/Hero";
+import { HowItWorks } from "./sections/HowItWorks";
 import { Nav } from "./sections/Nav";
 import { Problem } from "./sections/Problem";
 import { Solution } from "./sections/Solution";
-import { Features } from "./sections/Features";
-import { HowItWorks } from "./sections/HowItWorks";
-import { Audience } from "./sections/Audience";
 
-export default function App() {
+function Page() {
+  const { enabled } = useGuide();
   return (
     <>
       <Nav />
@@ -18,8 +23,19 @@ export default function App() {
         <Features />
         <HowItWorks />
         <Audience />
+        <Faq />
+        <Cta />
       </main>
-      <GuideLayer enabled />
+      <Footer />
+      <GuideLayer enabled={enabled} />
     </>
+  );
+}
+
+export default function App() {
+  return (
+    <GuideProvider>
+      <Page />
+    </GuideProvider>
   );
 }
