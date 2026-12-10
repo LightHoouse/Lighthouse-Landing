@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Design tokens from the Figma file (GDGITB_Lighthouse › Landing Page / v2). */
+@theme {
+  --font-sans: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+
+  --color-surface: #ffffff;
+  --color-app: #f7f8fa;
+  --color-muted: #eef0f4;
+  --color-dark: #272d37;
+
+  --color-ink: #242933;
+  --color-ink-2: #666c77;
+  --color-ink-muted: #7b8595;
+  --color-ink-subtle: #9499a3;
+
+  --color-line: #e2e6ed;
+  --color-line-strong: #d6dde7;
+
+  --color-blue: #3380ff;
+  --color-blue-soft: #eaf0fc;
+  --color-blue-text: #365f9f;
+  --color-red: #b85d56;
+  --color-red-soft: #fcf0ee;
+  --color-highlight: #ffc857;
+  --color-purple: #9747ff;
+  --color-purple-soft: #f5efff;
+  --color-purple-text: #8543c7;
+  --color-gold-text: #a17d3b;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-surface text-ink font-sans;
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-blue) 25%, transparent);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 3px;
+    border-radius: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
