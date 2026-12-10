@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform, useVelocity } from "motion/react";
+import { AnimatePresence, motion, type MotionValue, useMotionValue, useReducedMotion, useSpring, useTransform, useVelocity } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import cursorSvg from "../assets/guide-cursor-44.svg";
 import type { GuideMode } from "./guide";
@@ -47,25 +47,40 @@ function isInteractive(el: Element) {
 }
 
 /**
- * Page-wide AI guide cursor. One fixed overlay; follows scroll and hops between waypoints
- * declared with `guide()` in the sections. It never clicks — it reacts when *you* do.
+ * Page-wide AI guide cursor. It hops between waypoints declared with `guide()` in the sections.
+ * It never clicks — it reacts when *you* do.
+ *
+ * Positions live in page coordinates, so while the visitor scrolls the cursor is carried by the
+ * page itself and stays locked to its target. Springs are only used for the *travel* between
+ * targets: on a switch the old position becomes an offset that eases back to zero.
  */
 export function GuideLayer({ enabled }: { enabled: boolean }) {
   const reduce = useReducedMotion();
-  const spring = reduce ? { stiffness: 1000, damping: 100 } : { stiffness: 140, damping: 20, mass: 0.9 };
-  const ringSpring = reduce ? spring : { stiffness: 210, damping: 26 };
+  // Critically damped: glides to the next target without overshooting or wobbling.
+  const travel = reduce ? { duration: 0 } : { stiffness: 150, damping: 26, mass: 1 };
 
-  const x = useSpring(typeof window === "undefined" ? 0 : window.innerWidth + 60, spring);
-  const y = useSpring(typeof window === "undefined" ? 0 : window.innerHeight + 60, spring);
-  const rx = useSpring(0, ringSpring);
-  const ry = useSpring(0, ringSpring);
-  const rw = useSpring(0, ringSpring);
-  const rh = useSpring(0, ringSpring);
+  // Where the target is (page px, set directly each frame) + travel offset (sprung to 0 on a switch).
+  const atX = useMotionValue(-200);
+  const atY = useMotionValue(-200);
+  const ox = useSpring(0, travel);
+  const oy = useSpring(0, travel);
+  const x = useTransform(() => atX.get() + ox.get());
+  const y = useTransform(() => atY.get() + oy.get());
+
+  // Highlight ring, same idea.
+  const rtx = useMotionValue(0);
+  const rty = useMotionValue(0);
+  const rox = useSpring(0, travel);
+  const roy = useSpring(0, travel);
+  const rx = useTransform(() => rtx.get() + rox.get());
+  const ry = useTransform(() => rty.get() + roy.get());
+  const rw = useSpring(0, travel);
+  const rh = useSpring(0, travel);
   const [ringRadius, setRingRadius] = useState(12);
 
-  // Lean into the direction of travel, like a hand moving a mouse.
-  const vx = useVelocity(x);
-  const rotate = useTransform(vx, [-1600, 0, 1600], reduce ? [0, 0, 0] : [-16, 0, 16]);
+  // Lean into the direction of travel, like a hand moving a mouse. Zero while locked.
+  const vx = useVelocity(ox);
+  const rotate = useTransform(vx, [-1600, 0, 1600], reduce ? [0, 0, 0] : [-12, 0, 12]);
 
   // Horizontal offset of the label from the tip, clamped every frame so it never leaves the screen.
   const pillX = useMotionValue(PILL_GAP.x);
@@ -116,7 +131,9 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
     let activatedAt = 0;
     let lastUi: Ui = INITIAL_UI;
     let lastTyped = "";
-    const started = performance.now();
+    let lastKey = "";
+    let flipY = false;
+    let hasTarget = false;
 
     const commit = (next: Ui) => {
       const changed = (Object.keys(next) as (keyof Ui)[]).some((k) =>
@@ -137,7 +154,6 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
       // Anything tucked under the sticky nav is out of reach, so don't point at it.
       const topInset = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
       const anchor = topInset + (vh - topInset) * 0.45;
-      const t = now - started;
 
       // 1. Pick the waypoint nearest the reading line, with a little hysteresis so it doesn't flicker.
       let best: HTMLElement | null = null;
@@ -145,7 +161,9 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
       let activeScore = Infinity;
       for (const el of waypoints) {
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.top + r.height * 0.6 < topInset + 8 || r.top > vh - 50) continue;
+        // Must be meaningfully on screen below the nav (tall waypoints count while half of them shows).
+        const shown = Math.min(r.bottom, vh) - Math.max(r.top, topInset);
+        if (r.width === 0 || shown < Math.min(r.height * 0.5, 120)) continue;
         const edge = anchor >= r.top && anchor <= r.bottom ? 0 : Math.min(Math.abs(r.top - anchor), Math.abs(r.bottom - anchor));
         const score = edge + Math.abs(r.top + r.height / 2 - anchor) * 0.15;
         if (el === active) activeScore = score;
@@ -154,20 +172,18 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
           best = el;
         }
       }
-      if (best && best !== active && (activeScore === Infinity || bestScore < activeScore - 40)) {
+      const lostActive = activeScore === Infinity;
+      // Switch only when clearly better and not right after the last switch, so it never ping-pongs.
+      if (best && best !== active && (lostActive || (bestScore < activeScore - 90 && now - activatedAt > 400))) {
         active = best;
         activatedAt = now;
       } else if (!best) {
         active = null;
       }
 
-      // 2. Idle: park at the right edge and float.
+      // 2. Nothing in view: stay where we last pointed (the page carries us away) and go quiet.
       if (!active) {
-        x.set(vw - (vw < 640 ? 34 : 72));
-        y.set(vh * 0.56 + Math.sin(t / 700) * 10);
-        rw.set(0);
-        rh.set(0);
-        commit({ ...lastUi, visible: t > 400, label: "", mode: "idle", step: null, arrived: false, ring: false });
+        commit({ ...lastUi, visible: hasTarget, label: "", mode: "idle", step: null, arrived: false, ring: false });
         return;
       }
 
@@ -178,53 +194,67 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
       let label = el.dataset.guideLabel ?? "";
 
       if (mode === "tour") {
-        const stops = Array.from(el.querySelectorAll<HTMLElement>("[data-guide-stop]"));
+        // Only tour the stops you can actually see (on phones the steps stack vertically).
+        const stops = Array.from(el.querySelectorAll<HTMLElement>("[data-guide-stop]")).filter((s) => {
+          const b = s.getBoundingClientRect();
+          return b.top >= topInset && b.bottom <= vh;
+        });
         if (stops.length) {
-          const idx = Math.floor(since / 1700) % stops.length;
+          const idx = Math.floor(since / 2200) % stops.length;
           target = stops[idx];
           label = stops[idx].dataset.guideLabel ?? label;
         }
       }
 
       const r = target.getBoundingClientRect();
+      const sx = window.scrollX;
+      const sy = window.scrollY;
       const [ax, ay] = parseAt((target as HTMLElement).dataset.guideAt ?? el.dataset.guideAt ?? null);
       let tx = r.left + r.width * ax;
       let ty = r.top + r.height * ay;
 
       if (mode === "trace") {
-        const period = 2600;
-        const p = (since % (period * 2)) / period;
-        const k = easeInOut(p <= 1 ? p : 2 - p);
+        // One unhurried sweep along the top of the line, then rest at its end.
+        const k = easeInOut(Math.min(1, since / 1800));
         tx = r.left + r.width * (0.04 + 0.92 * k);
-        // Ride along the top of the line so the label sits above the text instead of covering it.
         ty = r.top + r.height * 0.12 - Math.sin(k * Math.PI) * 6;
       } else if (mode === "orbit") {
-        const a = since / 900;
-        const rad = Math.max(r.width, r.height) / 2 + 26;
+        // One loop around the number, then settle at its lower right.
+        const k = easeInOut(Math.min(1, since / 2000));
+        const a = Math.PI / 4 + k * Math.PI * 2;
+        const rad = Math.max(r.width, r.height) / 2 + 22;
         tx = r.left + r.width / 2 + Math.cos(a) * rad;
         ty = r.top + r.height / 2 + Math.sin(a) * rad * 0.62;
       } else if (mode === "dock") {
         // The 74.8px design cursor's tip, scaled to our 44px cursor centred in the same slot.
         tx = r.left + 18.7;
         ty = r.top + 11.7;
-      } else if (!reduce) {
-        // Breathe in place so it feels alive, never static.
-        tx += Math.sin(since / 520) * 2.5;
-        ty += Math.cos(since / 640) * 3.5;
       }
-
       tx = Math.min(Math.max(tx, 10), vw - 10);
-      ty = Math.min(Math.max(ty, topInset + 6), vh - 10);
-      x.set(tx);
-      y.set(ty);
+
+      // New target (waypoint or tour stop)? Turn the jump into a glide.
+      const key = `${waypoints.indexOf(el)}:${target === el ? "" : Array.prototype.indexOf.call(el.querySelectorAll("[data-guide-stop]"), target)}`;
+      const switched = key !== lastKey;
+      const glide = (at: MotionValue<number>, offset: MotionValue<number>, next: number) => {
+        if (switched && hasTarget) offset.jump(at.get() + offset.get() - next);
+        at.set(next);
+        if (switched) offset.set(0);
+      };
+      glide(atX, ox, tx + sx);
+      glide(atY, oy, ty + sy);
+      if (switched) {
+        lastKey = key;
+        flipY = mode === "trace" || r.top + r.height * 0.7 + PILL_GAP.y + 48 > vh - 12;
+      }
+      hasTarget = true;
 
       // 3. Highlight ring around the current target.
       const ringAttr = (target as HTMLElement).dataset.guideRing ?? (mode === "tour" ? undefined : el.dataset.guideRing);
       const ring = ringAttr !== undefined;
       if (ring) {
         const pad = 6;
-        rx.set(r.left - pad);
-        ry.set(r.top - pad);
+        glide(rtx, rox, r.left - pad + sx);
+        glide(rty, roy, r.top - pad + sy);
         rw.set(r.width + pad * 2);
         rh.set(r.height + pad * 2);
         const radius = Number(ringAttr) + pad;
@@ -258,14 +288,12 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
       // 6. Keep the pill on screen.
       const pill = pillRef.current;
       const pw = pill?.offsetWidth ?? 200;
-      const ph = pill?.offsetHeight ?? 40;
       const margin = 12;
       const flipX = tx + PILL_GAP.x + pw > vw - margin;
       const pillLeft = flipX ? Math.max(margin, Math.min(tx - pw - 10, vw - margin - pw)) : tx + PILL_GAP.x;
       pillX.set(pillLeft - tx);
-      const flipY = mode === "trace" || ty + PILL_GAP.y + ph > vh - 12;
 
-      const arrived = Math.hypot(x.get() - tx, y.get() - ty) < 14;
+      const arrived = Math.hypot(ox.get(), oy.get()) < 8;
       const index = waypoints.indexOf(el);
 
       commit({
@@ -283,13 +311,13 @@ export function GuideLayer({ enabled }: { enabled: boolean }) {
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [enabled, reduce, x, y, rx, ry, rw, rh, pillX]);
+  }, [enabled, reduce, atX, atY, ox, oy, rtx, rty, rox, roy, rw, rh, pillX]);
 
   const showPill = ui.visible && ui.mode !== "idle" && !!ui.label;
   const pillText = ui.tone === "ask" ? typed : ui.label;
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-[60] overflow-hidden">
       {/* Target outline, like the product's blue highlight around the next control. */}
       <motion.div
         className="absolute left-0 top-0 border-[3px] border-blue shadow-[0_0_0_6px_#3380ff1f]"

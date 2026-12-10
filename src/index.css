@@ -38,6 +38,10 @@
     @apply bg-surface text-ink font-sans;
     overflow-x: hidden;
   }
+  /* The page guide overlay is positioned against #root so it scrolls with the content. */
+  #root {
+    position: relative;
+  }
   ::selection {
     background: color-mix(in srgb, var(--color-blue) 25%, transparent);
   }
