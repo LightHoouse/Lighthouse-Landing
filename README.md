@@ -21,24 +21,34 @@ pnpm build          # type-check + production build to dist/
 
 ## The page guide
 
-The cursor that follows you down the page lives in `src/guide/`. It's one fixed overlay
-(`GuideLayer.tsx`) that, every frame, picks the waypoint nearest the reading line and springs to it.
-Sections opt in by spreading `guide({...})` onto an element:
+There is exactly one guide cursor on the page. It lives in `src/guide/`:
+
+- `GuideLayer.tsx`: the engine. It picks the waypoint nearest the reading line and plays that waypoint's script.
+  It flies along curved (cubic Bézier) paths, carrying its momentum if it changes its mind mid-air, and banks
+  the arrow into the direction of travel before swinging back upright to point. Labels type in letter by letter
+  and backspace before the next line. Everything is in page coordinates, so scrolling carries the cursor
+  instead of a spring chasing it.
+- `scripts.ts`: the choreography. Each waypoint has a list of steps: where to fly, what to say, whether to
+  outline the target, and an optional `loop` / `nudge` flourish.
+- `guide.ts`: `guide(id)` marks a waypoint, and `part(name)` marks something inside it that a step can fly to.
 
 ```tsx
-<a href="#download" {...guide({ label: "Start here", ring: true, radius: 30 })}>Download</a>
+<div {...guide("features-guide")}>
+  <div {...part("tool-1")} /> …
+</div>
 ```
 
-| mode    | what it does |
-| ------- | ------------ |
-| `point` | rests on the element and breathes (default) |
-| `trace` | sweeps along the top of a line of text |
-| `orbit` | circles a number or object |
-| `tour`  | hops between children marked with `guideStop()` |
-| `type`  | types a question into a purple Ask pill |
-| `dock`  | parks exactly on a slot (the CTA's "Your next step" cursor) |
+```ts
+"features-guide": {
+  loop: true,
+  steps: [
+    { to: "tool-1", ring: 6, say: "Click the pen icon (1/4)" },
+    { to: "tool-2", ring: 6, say: "Click the shapes icon (2/4)" },
+  ],
+},
+```
 
-Optional `hover` / `done` labels react when the visitor hovers or clicks the target themselves.
+Scripts can also set `hover` and `done` lines that play when the visitor hovers or clicks the waypoint themselves.
 The guide respects `prefers-reduced-motion`, can be switched off from the footer, and remembers that choice.
 
 ## Still to fill in
