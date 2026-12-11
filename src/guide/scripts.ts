@@ -74,6 +74,11 @@ export const scripts: Record<string, Script> = {
     done: "You flipped it. I never would ✓",
   },
 
+  "island-stage": {
+    steps: [{ to: "island-notch", at: [0.5, 1.12], arc: "up", say: "Hover the notch at the top of the screen", gesture: "nudge" }],
+    hover: "Up there. It opens while your mouse is on it.",
+    done: "There it is. Move away and it closes.",
+  },
   "how-steps": {
     loop: true,
     steps: [
