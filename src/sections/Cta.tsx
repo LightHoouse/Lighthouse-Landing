@@ -3,6 +3,7 @@ import floatingCursor from "../assets/guide-cursor-75.svg";
 import { Reveal } from "../components/Reveal";
 import { guide } from "../guide/guide";
 import { useGuide } from "../guide/GuideContext";
+import { useLatestRelease } from "../lib/latestRelease";
 
 /** Tilted glass tiles from the design: [left%, top px, size, rotation, float delay]. */
 const tiles: [string, number, number, number, number][] = [
@@ -15,6 +16,7 @@ const tiles: [string, number, number, number, number][] = [
 export function Cta() {
   const reduce = useReducedMotion();
   const { enabled } = useGuide();
+  const release = useLatestRelease();
 
   return (
     <section id="download" className="bg-surface p-3 sm:p-6 lg:p-10">
@@ -47,7 +49,8 @@ export function Cta() {
             <div className="flex items-center justify-between gap-3 rounded-[38px] border border-white/55 bg-white/20 py-[9px] pl-6 pr-[9px] backdrop-blur-sm sm:pl-[31px]">
               <p className="text-[16px] font-semibold leading-[1.45] text-white sm:text-[18px]">Lighthouse for Windows</p>
               <a
-                href="#download"
+                href={release.url}
+                rel="noopener"
                 className="shrink-0 rounded-full bg-dark px-6 py-3.5 text-[16px] font-bold leading-[1.45] text-white transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#1b2029] sm:px-[30px] sm:py-[17px] sm:text-[17px]"
               >
                 Download
@@ -64,7 +67,7 @@ export function Cta() {
           </div>
 
           <p className="relative text-center text-[13px] font-medium leading-[1.45] text-white lg:absolute lg:top-[388px] lg:w-full">
-            Prototype v0.3.3. The installer is unsigned, so Windows may show a warning.
+            {release.version ? `Version ${release.version}. ` : ""}The installer is unsigned, so Windows may show a warning.
           </p>
         </div>
       </div>

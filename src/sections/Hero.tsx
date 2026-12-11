@@ -3,12 +3,14 @@ import { useRef } from "react";
 import { Button } from "../components/Button";
 import { ScaleBox } from "../components/ScaleBox";
 import { guide, part } from "../guide/guide";
+import { useLatestRelease } from "../lib/latestRelease";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 export function Hero() {
   const reduce = useReducedMotion();
   const visual = useRef<HTMLDivElement>(null);
+  const release = useLatestRelease();
   const { scrollYProgress } = useScroll({ target: visual, offset: ["start end", "end start"] });
   const leftCardY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [50, -50]);
   const rightCardY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [-30, 60]);
@@ -53,7 +55,8 @@ export function Hero() {
 
       <motion.div {...fadeUp(0.25)} className="flex flex-wrap items-start justify-center gap-4">
         <Button
-          href="#download"
+          href={release.url}
+          rel="noopener"
           {...guide("hero-download")}
         >
           Download for Windows
