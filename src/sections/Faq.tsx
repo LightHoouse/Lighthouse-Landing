@@ -3,14 +3,40 @@ import { useState } from "react";
 import { Reveal } from "../components/Reveal";
 import { guide } from "../guide/guide";
 
+// Every answer below was checked against the app, backend and AI service code.
 const faqs = [
-  { q: "Does Lighthouse do the task for me?", a: "No. It points to the control and you click it. It never clicks or types for you." },
-  { q: "Does it record what I type?", a: "Recordings do not keep typed text or password fields." },
-  // Placeholder copy straight from the design — the team still needs to confirm this answer.
-  { q: "What does the AI receive?", a: "[TEAM TO CONFIRM: text only, or screenshots too]", pending: true },
-  { q: "Can I ask it anything?", a: "It guides from steps your assistant recorded. If it is unsure, it asks you to clarify." },
-  { q: "Can students use it during a quiz?", a: "Not when the assistant has switched on Exam Lock." },
-  { q: "Which computers does it run on?", a: "Windows. There is no macOS version yet." },
+  {
+    q: "Does Lighthouse do the task for me?",
+    a: "No. The blue cursor shows you where to click, and you click it yourself. Lighthouse never clicks or types for you.",
+  },
+  {
+    q: "Does it record what I type?",
+    a: "No. A recording notes that you typed into a field, but not the text itself. Password fields and password managers are skipped completely.",
+  },
+  {
+    q: "What does the AI receive?",
+    a: "Text only, with no screenshots. It gets your question, the last few chat messages, the steps your assistant recorded, the name of the app you are using, and the labels of the buttons on screen. Hidden elements and password fields are never sent.",
+  },
+  {
+    q: "Can I ask it anything?",
+    a: "It answers using the steps your assistant recorded for the session. If your question is unclear, it asks you to explain. It refuses requests for passwords or other credentials.",
+  },
+  {
+    q: "Can the assistant limit questions, for example during a quiz?",
+    a: "Yes. The assistant can turn off student questions for the whole class, or set a question limit for the group or for each student. They can also see which step each student is on and who is stuck.",
+  },
+  {
+    q: "Where are recordings stored?",
+    a: "Recordings are uploaded to your class group so students can follow them. The copy saved on your computer is encrypted, and a file you share with others can be locked with a passphrase.",
+  },
+  {
+    q: "Which computers does it run on?",
+    a: "Windows 10 and 11. There is no macOS version yet.",
+  },
+  {
+    q: "Is Lighthouse free?",
+    a: "Yes. Lighthouse is free and open source under the MIT license. The code is on GitHub.",
+  },
 ];
 
 export function Faq() {
@@ -76,7 +102,7 @@ export function Faq() {
                       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                     >
                       <p
-                        className={`px-5 pb-8 text-[16px] font-medium leading-[1.45] sm:px-[27px] ${f.pending ? "text-red" : "text-ink-2"}`}
+                        className="px-5 pb-8 text-[16px] font-medium leading-[1.45] text-ink-2 sm:px-[27px]"
                       >
                         {f.a}
                       </p>

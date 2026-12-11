@@ -34,13 +34,18 @@ async function fetchLatest(): Promise<LatestRelease> {
   return result;
 }
 
+/** Resolves the latest release once per page load; never rejects. */
+export function getLatestRelease(): Promise<LatestRelease> {
+  pending ??= fetchLatest().catch(() => fallback);
+  return pending;
+}
+
 /** Latest Windows installer from GitHub Releases, falling back to the releases page. */
 export function useLatestRelease(): LatestRelease {
   const [release, setRelease] = useState(fallback);
   useEffect(() => {
     let active = true;
-    pending ??= fetchLatest().catch(() => fallback);
-    pending.then((value) => active && setRelease(value));
+    getLatestRelease().then((value) => active && setRelease(value));
     return () => {
       active = false;
     };
