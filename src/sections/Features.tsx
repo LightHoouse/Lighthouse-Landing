@@ -76,7 +76,7 @@ export function Features() {
           className="md:col-span-2"
           delay={0.08}
           title="Classroom Management"
-          body="Share a class code, see who joined and read their question history."
+          body="Share a class code, see who is falling behind and where, and read their questions."
           visualWidth={360}
           visual={<ClassroomVisual />}
         />
@@ -85,7 +85,7 @@ export function Features() {
           delay={0.16}
           dark
           title="Exam Lock"
-          body="Switch Ask off during graded work. Questions are rejected until you switch it back on."
+          body="Turn it on during graded work. Lighthouse gives no answers or guidance until you turn it off."
           visualWidth={360}
           visual={<ExamLockVisual />}
         />

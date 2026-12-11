@@ -37,7 +37,7 @@ const cards: Card[] = [
     who: "Lecturers",
     title: "Keep graded work fair.",
     body: "Switch Ask off for graded work with Exam Lock.",
-    pills: ["Exam Lock", "Class view: coming soon"],
+    pills: ["Exam Lock", "Class view"],
     border: 4,
   },
 ];

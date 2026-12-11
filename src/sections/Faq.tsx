@@ -22,8 +22,8 @@ const faqs = [
     a: "It answers using the steps your assistant recorded for the session. If your question is unclear, it asks you to explain. It refuses requests for passwords or other credentials.",
   },
   {
-    q: "Can the assistant limit questions, for example during a quiz?",
-    a: "Yes. The assistant can turn off student questions for the whole class, or set a question limit for the group or for each student. They can also see which step each student is on and who is stuck.",
+    q: "Can students use it during a quiz?",
+    a: "Not when the assistant turns on Exam Lock: Lighthouse then gives no answers and no guidance until it is turned off. Outside exams, the assistant can also set a question limit for the class or for each student.",
   },
   {
     q: "Where are recordings stored?",
