@@ -19,6 +19,12 @@ pnpm dev            # add --host <ip> to expose on a network interface
 pnpm build          # type-check + production build to dist/
 ```
 
+## Deploy
+
+Every push to `main` runs [CI](.github/workflows/ci.yml): install, type-check and build, then a Docker image to
+GHCR, then `scripts/deploy.mjs` asks Coolify to deploy that exact commit and checks that the public site and its
+bundle load. Pull requests run the build only. Coolify's own auto-deploy is off, so a commit that fails the build
+is never published.
 ## The page guide
 
 There is exactly one guide cursor on the page. It lives in `src/guide/`:
