@@ -1,5 +1,7 @@
 # Lighthouse — landing page
 
+**[Visit Lighthouse at lighthousee.my.id](https://lighthousee.my.id/)**
+
 Marketing site for **Lighthouse**, a Windows app that gives every student in a computer lab a guide cursor: press Alt+L, ask, and a blue cursor points at the next control. It never clicks for you.
 
 Built from the Figma file *GDGITB_Lighthouse › Landing Page / v2*.
